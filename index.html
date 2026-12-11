@@ -2,87 +2,78 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>가로등 통합지도</title>
-  <style>
-    :root { --bg:#0f172a; --panel:#ffffff; --line:#e2e8f0; --muted:#64748b; --accent:#2563eb; }
-    * { box-sizing: border-box; }
-    html, body { margin:0; height:100%; font-family: "Malgun Gothic","맑은 고딕",system-ui,sans-serif; }
-    #app { position:fixed; inset:0; }
-    #map { position:absolute; inset:0; background:#eef2f7; }
-
-    header {
-      position:absolute; top:0; left:0; right:0; z-index:5;
-      display:flex; align-items:center; gap:12px; padding:10px 14px;
-      background:linear-gradient(180deg, rgba(15,23,42,.92), rgba(15,23,42,.72));
-      color:#fff;
-    }
-    header h1 { font-size:16px; margin:0; font-weight:700; white-space:nowrap; }
-    header .sub { font-size:12px; color:#cbd5e1; white-space:nowrap; }
-    .search { margin-left:auto; display:flex; gap:6px; }
-    .search input {
-      width:min(46vw,260px); padding:8px 10px; border:none; border-radius:8px;
-      font-size:14px; outline:none;
-    }
-    .search button {
-      padding:8px 14px; border:none; border-radius:8px; background:var(--accent);
-      color:#fff; font-size:14px; font-weight:600; cursor:pointer;
-    }
-    .search button:active { transform:translateY(1px); }
-
-    #info {
-      position:absolute; z-index:6; left:14px; bottom:14px; width:min(92vw,320px);
-      background:var(--panel); border:1px solid var(--line); border-radius:12px;
-      box-shadow:0 10px 30px rgba(2,6,23,.18); padding:14px 16px; display:none;
-    }
-    #info.show { display:block; }
-    #info .no { font-size:18px; font-weight:800; color:#0f172a; }
-    #info .row { display:flex; gap:8px; font-size:13px; margin-top:7px; color:#334155; }
-    #info .row b { color:var(--muted); font-weight:600; min-width:48px; }
-    #info .close { position:absolute; top:8px; right:10px; border:none; background:none;
-      font-size:20px; color:var(--muted); cursor:pointer; line-height:1; }
-
-    #toast {
-      position:absolute; z-index:7; left:50%; top:62px; transform:translateX(-50%);
-      background:#0f172a; color:#fff; padding:8px 14px; border-radius:20px; font-size:13px;
-      opacity:0; transition:opacity .2s; pointer-events:none; white-space:nowrap;
-    }
-    #toast.show { opacity:.95; }
-
-    #banner {
-      position:absolute; z-index:7; left:50%; bottom:14px; transform:translateX(-50%);
-      background:#b45309; color:#fff; padding:8px 14px; border-radius:8px; font-size:13px; display:none;
-    }
-    #banner.show { display:block; }
-    .cluster {
-      background:var(--accent); color:#fff; border-radius:50%; text-align:center;
-      font-weight:700; border:3px solid rgba(255,255,255,.85); box-shadow:0 2px 8px rgba(2,6,23,.3);
-    }
-  </style>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div id="app">
-    <div id="map"></div>
-    <header>
+  <div id="map"></div>
+  <div id="zoom-msg">확대하면 시설물이 표시됩니다</div>
+  <div id="banner"></div>
+
+  <!-- 좌측 상단 패널 -->
+  <div class="panel">
+    <div class="panel-head">
       <h1>가로등 통합지도</h1>
-      <span class="sub" id="meta">불러오는 중…</span>
-      <div class="search">
-        <input id="q" type="search" inputmode="numeric" placeholder="관리번호 검색 (예: 1100026)" />
-        <button id="go">검색</button>
-      </div>
-    </header>
-
-    <div id="info">
-      <button class="close" id="infoClose" aria-label="닫기">×</button>
-      <div class="no" id="iNo"></div>
-      <div class="row"><b>등종류</b><span id="iKind"></span></div>
-      <div class="row"><b>구</b><span id="iGu"></span></div>
-      <div class="row"><b>도로</b><span id="iRoad"></span></div>
-      <div class="row"><b>좌표</b><span id="iLatLon"></span></div>
+      <div class="meta" id="meta">불러오는 중…</div>
     </div>
+    <div class="panel-body">
+      <div class="sec">
+        <div class="sec-title">검색</div>
+        <div class="search-row">
+          <input id="q-no" type="search" inputmode="numeric" placeholder="관리번호  예) 1100026" />
+          <button id="btn-no">검색</button>
+        </div>
+        <div class="search-row">
+          <input id="q-addr" type="search" placeholder="주소 또는 장소 이동" />
+          <button id="btn-addr">이동</button>
+        </div>
+        <div class="search-state" id="search-state"></div>
+        <ul class="places" id="places"></ul>
+      </div>
 
-    <div id="toast"></div>
-    <div id="banner"></div>
+      <div class="sec">
+        <div class="sec-title">시설물 표시</div>
+        <div class="filters" id="filters">
+          <div class="chip" data-type="controller"><span class="sw controller"></span>제어기</div>
+          <div class="chip" data-type="led"><span class="sw led"></span>LED</div>
+          <div class="chip" data-type="normal"><span class="sw normal"></span>일반</div>
+          <div class="chip" data-type="flood"><span class="sw flood"></span>투광</div>
+        </div>
+        <div class="tool-row">
+          <button class="tool-btn on" id="btn-labels">🔢 번호 표시</button>
+          <button class="tool-btn primary" id="btn-stats">📊 종합통계</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">범례</div>
+        <div class="legend">
+          <div class="item"><span class="sw controller"></span> 제어기 (초록 사각)</div>
+          <div class="item"><span class="sw led"></span> LED 가로등 (파랑)</div>
+          <div class="item"><span class="sw normal"></span> 일반 가로등 (핑크)</div>
+          <div class="item"><span class="sw flood"></span> 투광등 (노랑)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 우측 상세 사이드바 (조회 전용) -->
+  <div class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <div><span class="kicker">시설물 상세 (조회 전용)</span><strong id="sb-no">-</strong></div>
+      <button class="sb-close" id="sb-close" aria-label="닫기">×</button>
+    </div>
+    <div class="sb-body" id="sb-body"></div>
+  </div>
+
+  <!-- 종합통계 모달 -->
+  <div class="modal" id="stats-modal">
+    <div class="modal-win">
+      <div class="modal-head"><strong>📊 종합통계</strong><button id="stats-close">×</button></div>
+      <div class="stat-tabs" id="stat-tabs"></div>
+      <div class="stat-body" id="stat-body">불러오는 중…</div>
+    </div>
   </div>
 
   <script src="config.js"></script>
